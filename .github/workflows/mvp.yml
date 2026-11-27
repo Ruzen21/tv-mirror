@@ -1,0 +1,32 @@
+name: Build MVP APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "21"
+          cache: "gradle"
+
+      - name: Build debug APK (ARM only)
+        run: |
+          # TV is ARM; skip x86_64 to halve native build time
+          sed -i 's/val allAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")/val allAbis = listOf("arm64-v8a", "armeabi-v7a")/' app/build.gradle.kts
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-mirror-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
